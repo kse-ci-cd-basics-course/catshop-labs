@@ -1,0 +1,57 @@
+name: ci
+on: { push: { branches: [main, lab-03] }, pull_request: {} }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  build-and-test:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/_build-and-test.yml
+    with: { python-version: "3.12", push-image: true }
+  report:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "digest=${{ needs.build-and-test.outputs.image-digest }}"
+  qa:
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [none, partner]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_qa.yml
+    with:
+      image-digest: ${{ needs.build-and-test.outputs.image-digest }}
+      profile: ${{ matrix.profile }}
+  publish:
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    needs: [build-and-test, qa]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Write the digest
+        env:
+          DIGEST: ${{ needs.build-and-test.outputs.image-digest }}
+        run: |
+          test -n "$DIGEST"
+          printf '%s\n' "$DIGEST" > lab-03/published.txt
+          cat lab-03/published.txt
+      - name: Commit published.txt
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lab-03/published.txt
+          git diff --cached --quiet || git commit -m "ci: published digest"
+          git push

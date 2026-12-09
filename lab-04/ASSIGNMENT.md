@@ -22,17 +22,65 @@ there means you are not on the roster yet, which is not something you can fix fr
 
 ---
 
-## Before anything else — nothing
+## Before anything else — how your pipeline proves who it is
 
-There is no account to create and no token to paste. **This changed on 8 December**: the lab used
-to start with signing up for HCP Terraform, creating a workspace and storing an API token. HashiCorp
-has an open incident that stops a free-tier account creating an organization at all, so the course
-now runs its own state backend on the same server your stack deploys to. If you already made an HCP
-account for this lab, you can forget it; nothing here uses it.
+**There is nothing to sign up for and no secret to store.** No account, no API token, no SSH key, no
+password, nothing in your repository's Settings. If you find yourself creating a credential for this
+lab, stop and re-read this section.
 
-**The repository must be under your personal account.** The server identifies you from the GitHub
-claim `repository_owner_id`, and that is also what decides whose state you are allowed to write. A
-repository owned by an organization presents the organization's id and is refused.
+Your pipeline needs to prove who it is **twice**, and both proofs are tokens GitHub mints for that
+one run and nothing else:
+
+| what it needs | how it proves it | what it gets back |
+|---|---|---|
+| to reach **your Docker engine** on the course server | a GitHub OIDC token with `audience=catshop-vps`, sent to the course signer | an SSH certificate, valid **one hour**, one forced command, your account only |
+| to read and write **your Terraform state** | a GitHub OIDC token with `audience=catshop-tfstate` | nothing — the token *is* the credential, sent as `TF_HTTP_PASSWORD` |
+
+Both come from the same place: GitHub signs a short-lived JWT that says which repository and which
+account this run belongs to. The course server checks that signature against GitHub's own public
+keys and looks your account up in the class roster. **The `audience` is what keeps them apart** — the
+certificate's token is refused by the state backend and the state token will not buy you a
+certificate. That is the one job the `aud` claim has, and this lab has two services to show it on.
+
+```
+TF_HTTP_USERNAME=oidc      <- a placeholder. HTTP Basic needs a username field;
+                              the server throws it away. Any string works.
+TF_HTTP_PASSWORD=<token>   <- the whole credential: the OIDC token itself,
+                              minted seconds earlier, good for minutes.
+```
+
+Nothing is stored anywhere. Not on the server, which keeps only the token's id in memory until it
+expires. Not on the runner, where it lives in the job's environment and is masked out of the logs.
+Not in your repository — `backend.tf` has no address and no password in it, which is section 2.
+
+### The two things that are actually required of you
+
+1. **`permissions: id-token: write`** in the workflow. Without it GitHub mints no token at all, both
+   proofs fail, and the first step says so in as many words. It is already in the file you were given.
+2. **The repository is under your personal account.** The server identifies you from the GitHub claim
+   `repository_owner_id`, and that is also what decides whose state you may write. A repository owned
+   by an organization presents the organization's id, which is not on the roster, and is refused.
+
+### How you know it worked
+
+The step called **`prove who this run is`** goes green, and the step after it prints the address your
+state will live at. If either fails, the message names the cause — read it, because Terraform's own
+version of these errors does not (section 2 explains why).
+
+| the run says | what is wrong |
+|---|---|
+| `The workflow needs 'permissions: id-token: write'` | that line is missing from your workflow |
+| `account 12345678 is not on the roster` | you are not enrolled yet, or the repository belongs to an organization. Send me your repository link — you cannot fix this from your side |
+| `token audience is not 'catshop-tfstate'` | the mint step asked for the wrong audience. Yours should not have been edited |
+| `that is not your state — your address is /tfstate/<login>/<name>` | something is pointing at another student's state. You should never see this unless you edited the address by hand |
+| `your space is being created — re-run this job in a few minutes` | you are on the roster and the server has not caught up. Not an error; re-run |
+| `403` on `prove who this run is` | the roster again. Same answer as above |
+
+> **What changed on 8 December.** This lab used to begin with signing up for HCP Terraform, creating
+> a workspace and pasting an API token into your repository. HashiCorp has an open incident that
+> stops a free-tier account creating an organization at all, so the course now runs its own state
+> backend on the server your stack already deploys to. If you made an HCP account for this lab, you
+> can forget it — nothing here uses it, and there is no token to keep.
 
 ### Your whole workflow file
 

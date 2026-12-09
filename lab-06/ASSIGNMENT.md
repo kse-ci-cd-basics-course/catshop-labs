@@ -1,6 +1,6 @@
 # Lab 6 — make it say how it is doing
 
-**Two sections, plus bonuses. Due Sunday 20 December, 23:59 Kyiv.** After that, 80% maximum.
+**Two sections, plus bonuses. Due Friday 18 December, 23:59 Kyiv.** After that, 80% maximum.
 
 Three environments are running and you cannot see any of them. Green pipelines told you the deploy
 worked; nothing has told you the application works.

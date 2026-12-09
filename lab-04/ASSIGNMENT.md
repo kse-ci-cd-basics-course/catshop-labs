@@ -187,43 +187,110 @@ database has no `ports` block and still works.
 
 **Write:** `lab-04/terraform/backend.tf`, and a `.gitignore` that means it
 
-Terraform's `http` backend is the one that speaks plain REST: five requests — read the state, write
-the state, delete it, take a lock, give it back. The course server answers them at
-`/tfstate/<your-github-login>/<name>`. You write the block; nothing generates it for you.
+Terraform's `http` backend is the one that speaks plain REST: five requests — read
+the state, write the state, delete it, take a lock, give it back. The course server
+answers them. **The whole file is six lines:**
 
-**Requirements:**
+```hcl
+terraform {
+  backend "http" {
+    lock_method    = "POST"
+    unlock_method  = "DELETE"
+    retry_wait_min = 5
+  }
+}
+```
 
-- `backend.tf` declares **`backend "http"`**. A `backend "local"` block, a `cloud {}` block, or no
-  block at all fails this section
-- `address` is `https://grizik.tech/tfstate/<your-github-login>/lab-04`. Your **login**, over
-  **https**. The login in the path is checked against the roster that your token resolves to, so a
-  classmate's login there is refused — try it once on purpose. Terraform will tell you
-  `invalid auth`, which is a lie of omission: your token is fine and the address is not. The step
-  before `terraform init` prints the server's real sentence, which names the address you should
-  have used. **When a state step fails, read that annotation rather than Terraform's line**
-- `lock_address` and `unlock_address` are set, both to `<address>/lock`. **Leave `lock_address` out
-  and you have no locking at all** — no warning, no error, and two runs can write the same state.
-  That is the single most expensive line to forget in this lab
-- `lock_method = "POST"` and `unlock_method = "DELETE"`. The backend's defaults are the HTTP verbs
-  `LOCK` and `UNLOCK`, which this server answers `405` to and which plenty of corporate proxies
-  refuse outright
-- **no credential anywhere in the file.** No `username`, no `password`. The token is minted per run
-  and arrives as `TF_HTTP_PASSWORD`; a token in `backend.tf` is a committed credential and scores
-  zero
-- **a second `terraform plan` reports no changes.** Graded on the exit code, not on the words "No
-  changes." appearing in a log
+That is not an abbreviation. Read what is missing and why, because both answers are
+the section.
+
+### Where is the address?
+
+Supplied at `terraform init`, by the pipeline, which already knows who you are:
+
+```bash
+terraform init \
+  -backend-config="address=$ADDR" \
+  -backend-config="lock_address=$ADDR/lock" \
+  -backend-config="unlock_address=$ADDR/lock"
+```
+
+`$ADDR` is `https://grizik.tech/tfstate/<your-login>/lab-04`, and your login comes
+out of the **OIDC token the run proves itself with** — not out of a file you typed
+it into. The run summary prints the address it used; that is where you read it.
+
+This is **partial backend configuration**, and it is the point. A login or a lab
+number written into `backend.tf` is a file that can only ever hold one state —
+and lab 5 needs *one* configuration to serve three environments, which is the
+same file with three different `-backend-config` values. A login typed by hand is
+also a `403` you cannot debug.
+
+### Where is the authentication?
+
+In the environment, never in a file:
+
+```
+TF_HTTP_USERNAME=oidc
+TF_HTTP_PASSWORD=<this run's OIDC token, minted seconds earlier>
+```
+
+The `http` backend reads those two variables itself and sends them as HTTP Basic.
+**The username is a placeholder** — Basic auth has a field for one and the server
+throws it away; `oidc` is just a readable thing to put there. The password is the
+whole credential.
+
+And it is the **OIDC token itself**, straight from GitHub. Not a password, not
+something the signer issued: your run asks GitHub for a token with
+`audience=catshop-tfstate`, and the state backend verifies that token's signature
+against GitHub's own public keys. Two tokens exist in this lab, from the same
+issuer, told apart only by audience — `catshop-vps` goes to the signer and comes
+back as an SSH certificate for Docker, `catshop-tfstate` is this password. Neither
+works in the other's place, which is the `aud` claim doing the only job it has.
+
+Nothing is stored anywhere: not on the server, which keeps only the token's id in
+memory until it expires; not on the runner, where it lives in the job's
+environment and is masked out of the logs; and not in your repository. The token lives minutes, is
+scoped by `audience` to the state backend alone — the certificate's token will not
+work here and this one will not get you a certificate — and the server binds it to
+one state. There is nothing to commit and nothing to rotate.
+
+This backend *does* accept `username` and `password` arguments. **Do not use them.**
+That is how a token reaches git, and it scores zero.
+
+### Requirements
+
+- `backend.tf` declares **`backend "http"`**. A `backend "local"` block, a `cloud {}`
+  block, or no block at all fails this section. `cloud {}` cannot sit beside a
+  backend block either — Terraform rejects both together with an error about
+  duplicate configuration that explains nothing
+- `lock_method = "POST"` and `unlock_method = "DELETE"`. These *do* belong in the
+  file: `init` supplies addresses, not verbs. The defaults are the HTTP verbs `LOCK`
+  and `UNLOCK`, which this server answers `405` to and many corporate proxies refuse
+  outright
+- **no address, and no credential.** An address in the file still works — the
+  pipeline overrides it — but it is marked as a judgement call to explain, because
+  it is a file that cannot serve lab 5
+- **a second `terraform plan` reports no changes.** Graded on the exit code, not on
+  the words "No changes." appearing in a log
 - no state file is committed, and `git log` has never seen one
 - `terraform destroy` leaves nothing behind: no container, no network, no volume
 
-**`terraform workspace` does not work here**, and the error will not explain itself. The `http`
-backend is not in the list of backends that support named workspaces — the supported ones are
-AzureRM, Consul, COS, GCS, Kubernetes, Local, OSS, Postgres, Remote and S3. An environment is a
-*different state name* instead, which is what lab 5 will ask you for three of. `terraform workspace
-new dev` answers `workspaces not supported`, and that is the backend telling you the truth.
+**`terraform workspace` does not work here**, and the error will not explain itself.
+The `http` backend is not in the list of backends that support named workspaces —
+AzureRM, Consul, COS, GCS, Kubernetes, Local, OSS, Postgres, Remote and S3 are. An
+environment is a *different state name* instead, which is what lab 5 will ask you
+for three of. `terraform workspace new dev` answers `workspaces not supported`, and
+that is the backend telling you the truth.
 
-**Answer in your pull request:** where your state lives now, and what would have happened on the second run
-if it had lived on the runner · what `terraform destroy` printed · what the server answered when you
-pointed `address` at somebody else's login, and which part of the system decided that.
+**Running Terraform locally** needs the same three `-backend-config` values and a
+token, which you do not have outside a run. Read your state with
+`terraform state pull` from inside the pipeline instead — the bonus below does
+exactly that.
+
+**Answer in your pull request:** where your state lives now, and what would have
+happened on the second run if it had lived on the runner · what `terraform destroy`
+printed · why your `backend.tf` contains neither your login nor a password, and what
+each of those would have cost you.
 
 ## Bonus · reports, cannot cost you marks
 

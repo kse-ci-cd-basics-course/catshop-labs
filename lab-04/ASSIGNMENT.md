@@ -44,9 +44,9 @@ name: lab 4
 on:
   push:
     branches: [main]
-    paths: ["lab-04/terraform/**", ".github/workflows/lab-04.yml"]
+    paths: ["lab-04/**", ".github/workflows/lab-04.yml"]
   pull_request:
-    paths: ["lab-04/terraform/**", ".github/workflows/lab-04.yml"]
+    paths: ["lab-04/**", ".github/workflows/lab-04.yml"]
   workflow_dispatch:          # run it by hand, from any branch — see below
     inputs:
       mode:

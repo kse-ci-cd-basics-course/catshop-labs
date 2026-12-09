@@ -54,6 +54,10 @@ on:
         type: choice
         options: [apply, plan]
         default: apply
+      reset:
+        description: "clear my space first (only if you deployed lab 4 before 9 Dec)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,6 +68,7 @@ jobs:
     uses: kse-ci-cd-basics-course/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
     with:
       mode: ${{ inputs.mode || 'auto' }}
+      reset: ${{ inputs.reset || false }}
 
   config:
     name: "section · config"
@@ -94,6 +99,14 @@ turn.
 One catch, and it is GitHub's rather than ours: a workflow only appears under *Run workflow* if the
 file exists on your **default branch**. So `lab-04.yml` has to reach `main` once — after that you can
 dispatch it against any branch, including one where you are still editing the Terraform.
+
+> **If you already deployed lab 4 before 9 December, your first run needs `reset`.** The state used
+> to live in HCP Terraform and now lives on the course server, so your containers exist and your new
+> state has never heard of them. Terraform's first act is to create the network, your space already
+> has one, and the apply stops on a message that explains neither the cause nor the cure. Do it once:
+> **Run workflow**, tick **reset**, run. That clears your space so the first apply starts from
+> nothing — you lose nothing you cannot re-apply. The pipeline detects this case and tells you, so
+> you do not have to recognise it yourself.
 
 There is **one space and one state per student**, so applying from a branch replaces whatever `main`
 last deployed. That is deliberate, not a loophole: the lock is what stops two runs doing it at once,

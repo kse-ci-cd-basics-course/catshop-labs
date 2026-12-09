@@ -32,6 +32,10 @@ on:
         type: choice
         options: [apply, plan]
         default: apply
+      reset:
+        description: "clear my space first (only if you deployed lab 4 before 9 Dec)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +48,7 @@ jobs:
       # Empty on a push or a pull request, where `auto` is right. Set only when
       # you start the run yourself and want to say which.
       mode: ${{ inputs.mode || 'auto' }}
+      reset: ${{ inputs.reset || false }}
 
   config:
     name: "section · config"

@@ -115,6 +115,10 @@ jobs:
   deploy:
     uses: kse-ci-cd-basics-course/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
     with:
+      path: lab-04
+      state_name: lab-04
+      state_audience: catshop-tfstate   # not catshop-vps — see below
+      tf_http_username: oidc            # a label; the server discards it
       mode: ${{ inputs.mode || 'auto' }}
       reset: ${{ inputs.reset || false }}
 
@@ -130,8 +134,15 @@ jobs:
           path: lab-04
 ```
 
-**No inputs and no secrets.** There is no `hcp_org`, no `TF_API_TOKEN`, nothing in your repository's
-settings to fill in. Your pipeline proves who it is twice — once for a one-hour certificate to the
+**Four inputs, no secrets.** Three of them describe the state backend — where the state is, what it
+is called, and which audience authorises the write — and they are in your file because that is the
+configuration, and configuration belongs where you can read it. There is no `hcp_org`, no
+`TF_API_TOKEN`, nothing in your repository's settings to fill in.
+
+Notice what is *not* an input. The password is not, and it is not an omission: a `with:` value is
+not masked and is readable from the run's parameters, so a token there would be a token published.
+It is minted inside the job that uses it, which is also the only place it can be minted — the mint
+endpoint exists per job. Your pipeline proves who it is twice — once for a one-hour certificate to the
 server, once for permission to write your own state — and both are tokens GitHub mints for that run
 and nothing else. If you find yourself wanting an SSH key or a stored token, you have taken a wrong
 turn.
@@ -275,10 +286,21 @@ also a `403` you cannot debug.
 
 ### Where is the authentication?
 
-In the environment, never in a file:
+Split in two, and the two halves are stored in different places for a reason.
+
+The **username** is configuration, so it is an input in your workflow file:
+
+```yaml
+    with:
+      tf_http_username: oidc
+      state_audience: catshop-tfstate
+```
+
+The **password** is a credential, so it is in the environment of the one job that
+needs it and nowhere else:
 
 ```
-TF_HTTP_USERNAME=oidc
+TF_HTTP_USERNAME=oidc                                   # from your input
 TF_HTTP_PASSWORD=<this run's OIDC token, minted seconds earlier>
 ```
 
@@ -286,6 +308,13 @@ The `http` backend reads those two variables itself and sends them as HTTP Basic
 **The username is a placeholder** — Basic auth has a field for one and the server
 throws it away; `oidc` is just a readable thing to put there. The password is the
 whole credential.
+
+That asymmetry is the lesson, and it is the rule for every pipeline you will write:
+**what configures a thing goes in the file; what authorises it does not.** The
+address, the state name and the audience are all in your `lab-04.yml`, in plain
+sight, and reviewing them is easy. The token is in one job's environment for a few
+minutes. If you ever find yourself about to put the second kind in the first place
+because it is more convenient, that is the moment this lab exists for.
 
 And it is the **OIDC token itself**, straight from GitHub. Not a password, not
 something the signer issued: your run asks GitHub for a token with

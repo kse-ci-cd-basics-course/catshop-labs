@@ -18,8 +18,9 @@ collector to run, and nothing in your repository's settings to fill in. Your who
 shipping side is to **be worth scraping, and be reachable**.
 
 Given: `app.py` — and this time **you do change it**, which is the whole first section — plus
-`requirements.txt`, and `obs/compose.yaml`, a complete platform you can run on your own laptop to
-see what the course one sees.
+`requirements.txt`, and `lab-06/obs/`, a complete platform — the same VictoriaMetrics the course
+runs, plus the Grafana it does not — that you can bring up on your own laptop with
+`docker compose up` to see what the course one sees.
 
 > **Why it pulls, and why that is not a detail.** Your stack already publishes on one loopback port
 > on the course box, and the platform runs on the same box — so the targets were already on its own
@@ -245,10 +246,11 @@ green check and no answer is not a bonus — the report *is* the work.
 
 ### + Run the whole platform yourself
 
-`obs/compose.yaml` is a complete VictoriaMetrics and Grafana. Bring it up on your laptop, point it
-at your own three environments, build a dashboard with your own metric names, and paste a
-screenshot. Nothing of yours needs to reach the course platform for this one — and `vmui` is a
-query window, not a dashboard, so this is where you find out what the difference is.
+`lab-06/obs/` is a complete VictoriaMetrics and Grafana, with the datasource provisioned rather
+than clicked. Bring it up, point it at your application, build a dashboard with your own metric
+names, and paste a screenshot. Nothing of yours needs to reach the course platform for this one —
+and `vmui` is a query window, not a dashboard, so this is where you find out what the difference
+is. Its own README has three queries to start from.
 
 ### + An alert that actually fires
 

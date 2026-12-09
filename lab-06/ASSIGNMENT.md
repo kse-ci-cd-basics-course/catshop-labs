@@ -2,6 +2,10 @@
 
 **Two sections, plus bonuses. Due Friday 18 December, 23:59 Kyiv.** After that, 80% maximum.
 
+**This lab is also the milestone project.** It is worth **10 points like every other lab, plus 40
+for the milestone** — not for extra work, but for what the other six labs already built. Section 3
+below says exactly what those 40 are read against. Nothing in it asks you to write something new.
+
 Three environments are running and you cannot see any of them. Green pipelines told you the deploy
 worked; nothing has told you the application works.
 
@@ -74,6 +78,76 @@ cannot answer from what you expose.
 fields you made labels and which you left in the line, and the rule you used to decide · the
 difference between what your collector pushes and what a Prometheus scraping you directly would
 have pulled.
+
+---
+
+## Section 3 · The milestone — 40 points, for what you already have
+
+This is the final, and it is not a separate assignment. There is no new stack to build and no
+exam. By the time lab 6 is in, your repository contains a pipeline that tests an application,
+publishes it by digest, provisions a server with Terraform, deploys the same artifact to three
+environments and reports what it is doing. **That whole thing is the milestone.** These 40 points
+are the course asking whether it actually holds together, and whether you can say why.
+
+Nothing here is graded from a new artifact. It is graded from your repository, your pull requests
+and your pipeline runs — all of which exist already.
+
+### 3a · It still works, end to end — 15 points
+
+One run, from a commit to a running stack, with nothing done by hand.
+
+| | |
+|---|---|
+| a single pipeline run takes a commit to `dev`, `qa` and `prod` | the same digest in all three — no rebuild per environment |
+| `terraform plan` on an unchanged world is **empty** | state is real, remote and locked |
+| all three environments answer, and their `/ready` hashes **differ** | configuration is per environment, not copy-pasted |
+| metrics and logs for all three arrive at the course platform, labelled | lab 6's own sections, still working |
+| nothing in the run is a manual step, a pasted secret or a `local-exec` | the pipeline does the work |
+
+**Re-run it the day you submit.** "It worked last week" is the most expensive sentence in this
+course, and a stack the reaper collected is repaired by the run that proves this, not by an
+explanation.
+
+### 3b · The answers across all six labs — 15 points
+
+Every lab asked questions in its pull request, and those answers are the half a green check cannot
+see. They are read **together**, as one argument: six pull requests that show someone who
+understood what they were building, not six that show someone who got it to pass.
+
+Read in particular for:
+
+- the questions you answered **after** something broke, with the real error quoted
+- a trade-off you named and priced, rather than one you called a best practice
+- somewhere you say what you would do differently with more time or a real budget
+- consistency: an answer in lab 5 that contradicts lab 3 is more interesting than either
+
+An empty heading has always been sent back automatically. Here, a heading filled in with nothing
+costs marks that the automatic check never took.
+
+### 3c · The setup, judged as a whole — 10 points
+
+The things that are true of a professional pipeline and are invisible in any single lab:
+
+| | |
+|---|---|
+| no credential in any repository, in any file, in any history | tokens are minted per run |
+| state is remote, locked, and never committed | and you can say where it lives |
+| deployments are by **digest**, never by tag | the thing tested is the thing shipped |
+| `prod` is gated, and the gate is a human or a check | not a branch name |
+| secrets differ per environment; code does not | one artifact, three configurations |
+| the repository is readable by someone who has never seen it | a README that is true |
+
+### What this is not
+
+It is not a presentation, an exam, or a separate repository. It is not an extra lab. If you have
+done the six labs and your pipeline runs, most of these 40 points are already earned — which is the
+point of calling it a milestone rather than a final.
+
+**Bonuses on every lab still apply on top**, and they are the cheapest marks in the course.
+
+**Answer in your pull request:** one paragraph, under **What I did** — what your pipeline does
+today, from commit to production, in your own words. If you cannot describe it in a paragraph, that
+is the finding.
 
 ---
 

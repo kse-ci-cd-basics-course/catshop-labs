@@ -131,6 +131,8 @@ what you had to click · what your front door answered for `/prod/health` *befor
 - each deployment is recorded as a **GitHub Deployment** with its URL, so your Environments page
   shows what went where and when. A job with `environment: {name, url}` does this for you
 - a pull request **plans and applies nothing**; a push to `main` applies
+- and the `prod` job does **not run on a pull request at all**. Work out why before you read the
+  next paragraph
 - `PROMOTION.md` carries the digest, the two deployment URLs from the Environments page, and the run
   that put them there
 
@@ -139,6 +141,14 @@ would go wrong if each environment built its own image from the same commit · o
 still not guaranteed to be identical between your `integration` and your `prod`.
 
 ---
+
+### The gate catches the plan too
+
+A job that claims `prod` is stopped by `prod`'s protection rule **whatever the job was going to
+do** — including a `terraform plan` that changes nothing. Leave that job running on pull requests
+and every pull request sits there asking a human to approve a diff. So it is skipped on
+`pull_request`, and the plan a reviewer actually wants is integration's: the same configuration,
+with different values.
 
 ## The three things lab 4 did for you, and where they are now
 

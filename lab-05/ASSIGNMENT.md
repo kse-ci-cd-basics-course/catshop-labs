@@ -195,6 +195,21 @@ The backend block itself is unchanged from lab 4 — six lines, no address, no c
 means three copies of those six lines, and **that is correct**: a file with an address in it can
 only ever serve one state.
 
+### Lab 4 is holding your port
+
+Your lab-4 stack published the one port your space was given, and docker will not give a port to
+two containers. So the **first** thing your lab-5 front door tries to do fails:
+
+```
+Error: port is already allocated
+```
+
+Clear the space once, by hand, before the first real run. The reference shape is a
+`workflow_dispatch` input — `clear_space` — on a step in the `edge` job that runs
+`docker rm -f $(docker ps -aq)` against your own engine before anything is applied. You lose
+nothing lab 4's own workflow cannot re-apply, and the 48-hour reaper would have done it for you
+eventually.
+
 ### Your front door must answer `/health`, or nothing is routed at all
 
 The Caddy fragment generated for your space carries `health_uri /health`, so Caddy checks your port

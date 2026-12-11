@@ -195,6 +195,17 @@ The backend block itself is unchanged from lab 4 — six lines, no address, no c
 means three copies of those six lines, and **that is correct**: a file with an address in it can
 only ever serve one state.
 
+### Your front door must answer `/health`, or nothing is routed at all
+
+The Caddy fragment generated for your space carries `health_uri /health`, so Caddy checks your port
+before it will send anything to it. A front door that answers 404 on `/health` is an upstream Caddy
+believes is down, and **every** path under your prefix answers **503** — while your apply was green
+and your containers are up.
+
+Measured on the box: a stand-in started on a free port answered 503 through Caddy for about five
+seconds, then 200 once the check had passed. So a 503 immediately after a deploy is normal and
+short; a 503 that stays is your `/health`.
+
 ## The order, and the one 502 that is not a bug
 
 ```

@@ -161,6 +161,19 @@ The direction matters: a header you can only **not** have is a stronger signal t
 set. Anything arriving from the internet has been through Caddy, and Caddy appends to that header
 before your nginx sees it, so the absence cannot be forged from outside.
 
+Measured on the course box, from the internet and over loopback, against the same stand-in:
+
+```
+from the internet   Host: grizik.tech   Via: 2.0 Caddy
+                    X-Forwarded-For: 176.36.72.56
+                    X-Forwarded-Host: grizik.tech   X-Forwarded-Proto: https
+the scrape          no X-Forwarded-For, no Via, no X-Forwarded-Proto
+```
+
+So `X-Forwarded-For` is not the only candidate — `Via` and `X-Forwarded-Proto` are set on the same
+requests and absent on the same ones. One of the bonuses asks which you would rely on and why; the
+honest answer involves what each one promises and who else in the chain is allowed to write it.
+
 Why it matters: `/metrics` tells a stranger your traffic, your error rate, your route names and
 which of your environments is busy. Left open it is not a catastrophe — it is a leak you did not
 intend, which is the most common kind.

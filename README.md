@@ -123,7 +123,9 @@ Two things score zero regardless of how green the checks are:
   fine and is part of the real job — *when you name the source in the pull request and can explain
   every line*. Submitting configuration whose behaviour you cannot explain is not.
 
-After the deadline, the maximum for that lab is 80% of its points.
+**A late submission costs nothing.** The deadline is when the lab is read and when the next one
+starts needing it, not a penalty line -- the content is serial, so putting one off blocks the next.
+Hand it in late rather than not at all.
 
 ---
 

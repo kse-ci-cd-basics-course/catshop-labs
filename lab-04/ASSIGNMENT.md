@@ -1,6 +1,6 @@
 # Lab 4 — declare the place, do not click it
 
-**Two sections, plus bonuses. Due Friday 12 December, 23:59 Kyiv.** After that, 80% maximum.
+**Two sections, plus bonuses. Due Friday 12 December, 23:59 Kyiv.** A late submission costs nothing.
 
 This lab runs on a **real server**, at a real URL, with your state in a real remote backend. It
 costs you nothing and there is nothing to sign up for: you are given an account on the course

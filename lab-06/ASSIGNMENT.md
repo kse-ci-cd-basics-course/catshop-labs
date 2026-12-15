@@ -1,7 +1,7 @@
 # Lab 6 — make it say how it is doing
 
-**Two sections, plus the milestone, plus bonuses. Due Friday 18 December, 23:59 Kyiv.** After that,
-80% maximum.
+**Two sections, plus the milestone, plus bonuses. Due Friday 18 December, 23:59 Kyiv.** A late
+submission costs nothing.
 
 **This lab is also the milestone project.** It is worth **10 points like every other lab, plus 40
 for the milestone** — not for extra work, but for what the other five labs already built. Section 3

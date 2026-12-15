@@ -1,6 +1,6 @@
 # Lab 5 — two environments, one artifact
 
-**Two sections, plus bonuses. Due Wednesday 16 December, 23:59 Kyiv.** After that, 80% maximum.
+**Two sections, plus bonuses. Due Wednesday 16 December, 23:59 Kyiv.** A late submission costs nothing.
 
 Your space from lab 4 stays where it is. This lab puts your application *in* it — **twice**, each
 copy configured differently, both from **one image you built once**.

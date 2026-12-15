@@ -1,6 +1,6 @@
 # Lab 3 — a pipeline that does not repeat itself
 
-**Two sections. Due Wednesday 2 December, 23:59 Kyiv.** After that, 80% maximum.
+**Two sections. Due Wednesday 2 December, 23:59 Kyiv.** A late submission costs nothing.
 
 Given: `app.py`, `requirements.txt`, `.env.example`, `partner/mappings/`, and the QA suite and its
 stack at `qa/` — `compose.qa.yaml`, `test_smoke.py`, `README.md`. Do not change `app.py`.

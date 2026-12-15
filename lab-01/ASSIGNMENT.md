@@ -1,6 +1,6 @@
 # Lab 1 — containers and the image
 
-**Three sections. Due Thursday 12 November, 23:59 Kyiv.** After that, 80% maximum.
+**Three sections. Due Thursday 12 November, 23:59 Kyiv.** A late submission costs nothing.
 
 Given, inside `lab-01/`: `app.py` and `requirements.txt` (do not change them),
 `init-db/01-schema.sql`, `partner/mappings/`, `.env.example` — copy it to `.env`, never commit it.

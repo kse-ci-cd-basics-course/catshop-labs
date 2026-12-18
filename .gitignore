@@ -5,3 +5,15 @@ __pycache__/
 data/
 *.dump
 .DS_Store
+.env
+.venv/
+__pycache__/
+data/
+.terraform.lock.hcl
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log

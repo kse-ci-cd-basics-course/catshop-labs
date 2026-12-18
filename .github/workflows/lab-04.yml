@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }   # the committed-state check reads real history
+        with: { fetch-depth: 0 }
       - uses: kse-ci-cd-basics-course/catshop-grader/lab-04@v1
         with:
           section: config

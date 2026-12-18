@@ -1,0 +1,156 @@
+name: "lab 5 · plan or apply one root"
+description: >-
+  Runs Terraform in ONE root: edge, integration or prod. The certificate and the
+  state credential come from the workflow's own steps (catshop-cert and
+  catshop-state), which leave DOCKER_HOST, the TF_VAR_* values and the
+  TF_HTTP_* credential in the environment. Nothing is built or pulled by tag here.
+
+inputs:
+  env_name:
+    description: "edge, integration or prod"
+    required: true
+  mode:
+    description: "plan or apply"
+    required: true
+  image:
+    description: "application image by digest (not used by edge)"
+    required: false
+    default: ""
+  db_password:
+    required: false
+    default: ""
+  app_secret:
+    required: false
+    default: ""
+  cat_greeting:
+    required: false
+    default: ""
+  backend_address:
+    description: "state address from catshop-state"
+    required: true
+  backend_lock_address:
+    description: "lock address from catshop-state"
+    required: true
+  retire_lab04:
+    description: "remove leftover lab-4 containers first (frees the published port)"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: "1.9.8"
+        terraform_wrapper: false
+
+    - name: retire the lab 4 stack
+      if: inputs.retire_lab04 == 'true'
+      shell: bash
+      run: |
+        set -uo pipefail
+        ids=$(docker ps -aq --filter "name=^lab04-" || true)
+        if [ -n "$ids" ]; then docker rm -f $ids; fi
+        docker network rm lab04 2>/dev/null || true
+        docker volume rm lab04-pgdata 2>/dev/null || true
+        echo "lab 4 leftovers removed"
+
+    - name: choose the Terraform root and pass the values
+      shell: bash
+      env:
+        ENV_NAME: ${{ inputs.env_name }}
+        IMAGE: ${{ inputs.image }}
+        DB_PASSWORD: ${{ inputs.db_password }}
+        APP_SECRET: ${{ inputs.app_secret }}
+        CAT_GREETING: ${{ inputs.cat_greeting }}
+      run: |
+        set -euo pipefail
+        case "$ENV_NAME" in
+          edge) root=lab-05/edge ;;
+          integration|prod) root="lab-05/envs/$ENV_NAME" ;;
+          *) echo "::error::unknown env_name '$ENV_NAME'"; exit 1 ;;
+        esac
+        {
+          echo "ROOT=$root"
+          echo "TF_IN_AUTOMATION=1"
+          echo "TF_INPUT=0"
+          echo "TF_CLI_ARGS_plan=-parallelism=4"
+          echo "TF_CLI_ARGS_apply=-parallelism=4"
+        } >> "$GITHUB_ENV"
+        if [ "$ENV_NAME" != edge ]; then
+          {
+            echo "TF_VAR_image=$IMAGE"
+            echo "TF_VAR_db_password=$DB_PASSWORD"
+            echo "TF_VAR_app_secret=$APP_SECRET"
+            echo "TF_VAR_cat_greeting=$CAT_GREETING"
+            echo "TF_VAR_git_sha=$GITHUB_SHA"
+            echo "TF_VAR_image_digest=${IMAGE#*@}"
+          } >> "$GITHUB_ENV"
+        fi
+        echo "root: $root" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: terraform init
+      shell: bash
+      env:
+        ADDR: ${{ inputs.backend_address }}
+        LOCK: ${{ inputs.backend_lock_address }}
+      run: |
+        set -euo pipefail
+        [ -n "$ADDR" ] && [ -n "$LOCK" ] || { echo "::error::empty state address; check the catshop-state step"; exit 1; }
+        cd "$ROOT"
+        terraform init -no-color -reconfigure \
+          -backend-config="address=$ADDR" \
+          -backend-config="lock_address=$LOCK" \
+          -backend-config="unlock_address=$LOCK"
+        terraform validate -no-color
+
+    - name: terraform plan
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$ROOT"
+        terraform plan -no-color -out tfplan
+
+    - name: terraform apply
+      if: inputs.mode == 'apply'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$ROOT"
+        terraform apply -no-color -auto-approve tfplan
+
+    - name: check it answers
+      if: inputs.mode == 'apply'
+      shell: bash
+      env:
+        ENV_NAME: ${{ inputs.env_name }}
+      run: |
+        set -euo pipefail
+        base="${TF_VAR_public_url%/}"
+        if [ "$ENV_NAME" = edge ]; then
+          code=000
+          for _ in $(seq 1 40); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/health" || true)
+            [ "$code" = 200 ] && break
+            sleep 3
+          done
+          echo "edge /health: $code"
+          [ "$code" = 200 ] || { echo "::error::the front door did not answer /health"; exit 1; }
+          exit 0
+        fi
+        : > /tmp/ready.json
+        code=000
+        for _ in $(seq 1 40); do
+          code=$(curl -sS -o /tmp/ready.json -w '%{http_code}' "$base/$ENV_NAME/ready" || true)
+          [ "$code" = 200 ] && break
+          sleep 3
+        done
+        cat /tmp/ready.json; echo
+        [ "$code" = 200 ] || { echo "::error::$base/$ENV_NAME/ready returned $code"; exit 1; }
+        seen=$(for _ in 1 2 3 4 5 6 7 8; do curl -sS -H 'Connection: close' "$base/$ENV_NAME/whoami"; echo; done | jq -r '.instance // empty' 2>/dev/null | sort -u | grep -c . || true)
+        echo "distinct copies answering: $seen"
+        {
+          echo "### $ENV_NAME"
+          echo "- config: $(jq -r .config /tmp/ready.json)"
+          echo "- copies answering: $seen"
+        } >> "$GITHUB_STEP_SUMMARY" || true

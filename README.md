@@ -115,6 +115,23 @@ is why its checks keep passing for the rest of the course.
 Half the mark is the automated checks. A **red required section** costs correctness marks; a **bonus
 section** runs with `continue-on-error`, so it can only ever add.
 
+### The number on your pull request, and the number in the gradebook
+
+**Every lab is worth 10 points**, exactly as the table above says. A review comment may quote a
+different maximum, because each lab's checklist is marked on its own scale before being scaled to
+10 -- labs 1 and 2 on 12, labs 3 and 4 on 6, labs 5 and 6 on 10. **Full marks is full marks on
+either scale:**
+
+| lab | the review says | the gradebook says |
+|---|---|---|
+| lab 1, lab 2 | 12 of 12 | **10 of 10** |
+| lab 3, lab 4 | **6 of 6** | **10 of 10** |
+| lab 5, lab 6 | 10 of 10 | **10 of 10** |
+
+So a `6` on lab 3 is not six tenths of anything -- it is the top of that lab's own scale and it
+reaches the gradebook as 10. The point for finding a defect in our tooling sits **outside** the
+lab's maximum, so it arrives as its own line and not as part of the lab.
+
 Two things score zero regardless of how green the checks are:
 
 - **a committed `.env`** — the checks read your git *history*, not just your working tree. A secret

@@ -5,3 +5,8 @@ __pycache__/
 data/
 *.dump
 .DS_Store
+lab-04/terraform/.terraform/providers/registry.terraform.io/hashicorp/random/3.9.1/darwin_arm64/LICENSE.txt
+lab-04/terraform/.terraform/providers/registry.terraform.io/hashicorp/random/3.9.1/darwin_arm64/terraform-provider-random_v3.9.1_x5
+lab-04/terraform/.terraform/providers/registry.terraform.io/kreuzwerker/docker/3.9.0/darwin_arm64/LICENSE
+lab-04/terraform/.terraform/providers/registry.terraform.io/kreuzwerker/docker/3.9.0/darwin_arm64/terraform-provider-docker_v3.9.0
+lab-04/terraform/.terraform/providers/registry.terraform.io/kreuzwerker/docker/3.9.0/darwin_arm64/CHANGELOG.md
